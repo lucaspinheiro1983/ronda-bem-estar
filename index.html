@@ -728,7 +728,7 @@ async function compartilharPDF(){
 async function compartilharApp(){
   const url = location.href.split('#')[0];
   const dados = { title:'Ronda do Bem-Estar',
-    text:'Aplicativo Ronda do Bem-Estar: abra o link, toque em Instalar aplicativo e registre a ronda com fotos, gerando o relatório em PDF no próprio celular.',
+    text:'Aplicativo Ronda do Bem-Estar: registre a ronda com fotos e gere o relatório em PDF no próprio celular. Para instalar — Android: abra o link e toque em "Instalar aplicativo". iPhone: abra o link no Safari, toque no botão de compartilhar e depois em "Adicionar à Tela de Início". Instale primeiro e preencha a ronda pelo ícone instalado.',
     url };
   if(navigator.share){ try{ await navigator.share(dados); return; }
     catch(e){ if(e.name==='AbortError') return; } }
