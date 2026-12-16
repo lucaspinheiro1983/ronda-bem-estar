@@ -517,7 +517,7 @@ async function reduzirFoto(file){
 async function adicionarFotos(i, input){
   const o = estado.ocorrencias[i];
   for(const file of input.files){
-    if(o.fotos.length >= 4){ alert('Máximo de 4 fotos por ocorrência.'); break; }
+    if(o.fotos.length >= 2){ alert('Máximo de 2 fotos por ocorrência.'); break; }
     try{ o.fotos.push(await reduzirFoto(file)); }
     catch(e){ alert('Não consegui ler uma das fotos. Tente de novo.'); }
   }
@@ -594,7 +594,7 @@ function desenhar(){
         oninput="campo(${i},'areaOutra',this.value)">` : ''}
     <label>Observações</label>
     <textarea placeholder="Detalhes adicionais, medidas, ação sugerida…" oninput="campo(${i},'observacoes',this.value)">${esc(o.observacoes)}</textarea>
-    <label>Fotos (até 4) — celular deitado, na horizontal</label>
+    <label>Fotos (até 2) — celular deitado, na horizontal</label>
     <div class="btns-foto">
       <label class="btn-foto" for="camera-${i}">📷 Tirar foto</label>
       <label class="btn-foto" for="galeria-${i}">🖼 Da galeria</label>
