@@ -65,6 +65,9 @@
   <button class="secundario" type="button" onclick="compartilharPDF()">Compartilhar PDF (WhatsApp, e-mail…)</button>
   <p class="dica">O PDF é gerado neste aparelho, com as fotos embutidas. Você pode exportar de novo quando quiser: a ronda continua guardada aqui até você começar uma nova. Exporte no mesmo dia — se os dados do Chrome forem limpos, a ronda guardada some.</p>
   <button class="secundario" type="button" onclick="compartilharApp()">🔗 Compartilhar aplicativo com outra pessoa</button>
+  <button class="secundario" type="button" onclick="exportarBackup()">💾 Exportar backup da ronda</button>
+  <label class="btn-foto" for="importar-backup" style="margin-top:10px">📂 Importar backup da ronda</label>
+  <input id="importar-backup" type="file" accept=".json,application/json" hidden onchange="importarBackup(this)">
   <button class="perigo" type="button" onclick="novaRonda()">Começar nova ronda (apaga a atual)</button>
   <p class="dica" style="text-align:center;margin-top:18px">Desenvolvido por Lucas Pinheiro</p>
 </main>
@@ -739,6 +742,30 @@ async function compartilharApp(){
     catch(e){ if(e.name==='AbortError') return; } }
   try{ await navigator.clipboard.writeText(url); alert('Link do aplicativo copiado: ' + url); }
   catch(e){ prompt('Copie o link do aplicativo:', url); }
+}
+function exportarBackup(){
+  const dados = { aplicativo:'Ronda do Bem-Estar', versao:1, exportadoEm:new Date().toISOString(), ronda:estado };
+  const blob = new Blob([JSON.stringify(dados)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'backup-ronda-bem-estar' + (estado.data ? '_' + estado.data : '') + '.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+}
+async function importarBackup(input){
+  const file = input.files[0]; input.value='';
+  if(!file) return;
+  try{
+    const dados = JSON.parse(await file.text());
+    const ronda = dados.ronda || dados;
+    if(!ronda || !Array.isArray(ronda.ocorrencias)) throw new Error('formato');
+    if(!confirm('Importar este backup? Ele substitui a ronda atual guardada neste aparelho (' +
+      ronda.ocorrencias.length + ' ocorrência(s) no backup).')) return;
+    estado = { unidade:ronda.unidade||'', data:ronda.data||'', participantes:ronda.participantes||'',
+               ocorrencias:ronda.ocorrencias };
+    desenhar(); agendarSalvar();
+    alert('Backup importado: ' + estado.ocorrencias.length + ' ocorrência(s) restaurada(s).');
+  }catch(e){ alert('Não consegui importar: esse arquivo não é um backup válido da Ronda do Bem-Estar.'); }
 }
 function novaRonda(){
   if(!confirm('Começar uma nova ronda? Isso apaga a ronda atual guardada neste aparelho (ocorrências e fotos). Exporte o PDF antes, se ainda não exportou.')) return;
