@@ -786,19 +786,22 @@ async function rondaDoPDF(file){
   const m = texto.match(/RONDA_BACKUP:([A-Za-z0-9+/=]+)/);
   if(!m) throw new Error('sem dados embutidos');
   const ronda = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
-  // fotos embutidas no PDF (JPEG), na ordem das ocorrências
+  // fotos embutidas no PDF: objetos de imagem JPEG (DCTDecode), na ordem
   const fotos = [];
-  for(let i=0;i<bytes.length-1;i++){
-    if(bytes[i]===0xFF && bytes[i+1]===0xD8){
-      let j=i+2;
-      while(j<bytes.length-1 && !(bytes[j]===0xFF && bytes[j+1]===0xD9)) j++;
-      if(j<bytes.length-1){
-        const jpg = bytes.subarray(i,j+2);
-        let bin=''; for(let k=0;k<jpg.length;k+=8192) bin += String.fromCharCode.apply(null, jpg.subarray(k,k+8192));
-        fotos.push('data:image/jpeg;base64,' + btoa(bin));
-        i=j+1;
-      }
-    }
+  const reStream = /stream\r?\n/g;
+  let ms;
+  while((ms = reStream.exec(texto)) !== null){
+    const inicioDados = ms.index + ms[0].length;
+    const cabecalho = texto.slice(Math.max(0, ms.index - 600), ms.index);
+    if(!/\/Subtype\s*\/Image/.test(cabecalho) || !/DCTDecode/.test(cabecalho)) continue;
+    const mLen = cabecalho.match(/\/Length\s+(\d+)/);
+    let fimDados;
+    if(mLen) fimDados = inicioDados + parseInt(mLen[1], 10);
+    else { fimDados = texto.indexOf('endstream', inicioDados); if(fimDados < 0) continue; }
+    const jpg = bytes.subarray(inicioDados, fimDados);
+    let bin=''; for(let k=0;k<jpg.length;k+=8192) bin += String.fromCharCode.apply(null, jpg.subarray(k,k+8192));
+    fotos.push('data:image/jpeg;base64,' + btoa(bin));
+    reStream.lastIndex = fimDados;
   }
   let idx=0;
   ronda.ocorrencias.forEach(o=>{
