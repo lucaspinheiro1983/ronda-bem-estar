@@ -20,6 +20,7 @@
   button{border:0;border-radius:9px;padding:13px 16px;font-size:16px;font-weight:700;cursor:pointer}
   .primario{background:var(--azul2);color:#fff;width:100%;margin-top:14px}
   .pdf{background:var(--ok);color:#fff;width:100%;margin-top:14px}
+  .compartilhar-pdf{background:#cfe6f7;color:#0f3a5c;width:100%;margin-top:10px;border:1.5px solid #6fa8d8}
   .secundario{background:#eef2f5;color:var(--azul);width:100%;margin-top:10px;border:1px solid #b9c4cc}
   .perigo{background:#fff;color:var(--erro);width:100%;margin-top:18px;border:1px solid var(--erro)}
   .linha2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -69,7 +70,7 @@
   <div id="lista"></div>
   <button class="primario" type="button" onclick="novaOcorrencia()">＋ Adicionar ocorrência</button>
   <button class="pdf" type="button" onclick="baixarPDF()">📄 Gerar relatório em PDF</button>
-  <button class="secundario" type="button" onclick="compartilharPDF()">Compartilhar PDF (WhatsApp, e-mail…)</button>
+  <button class="compartilhar-pdf" type="button" onclick="compartilharPDF()">Compartilhar PDF (WhatsApp, e-mail…)</button>
   <p class="dica">O PDF é gerado neste aparelho, com as fotos embutidas. Você pode exportar de novo quando quiser: a ronda continua guardada aqui até você começar uma nova. Exporte no mesmo dia — se os dados do Chrome forem limpos, a ronda guardada some.</p>
   <button class="secundario" type="button" onclick="compartilharApp()">🔗 Compartilhar aplicativo com outra pessoa</button>
   <button class="secundario" type="button" onclick="exportarBackup()">💾 Exportar backup da ronda</button>
