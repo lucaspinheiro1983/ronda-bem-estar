@@ -66,8 +66,8 @@
   <p class="dica">O PDF é gerado neste aparelho, com as fotos embutidas. Você pode exportar de novo quando quiser: a ronda continua guardada aqui até você começar uma nova. Exporte no mesmo dia — se os dados do Chrome forem limpos, a ronda guardada some.</p>
   <button class="secundario" type="button" onclick="compartilharApp()">🔗 Compartilhar aplicativo com outra pessoa</button>
   <button class="secundario" type="button" onclick="exportarBackup()">💾 Exportar backup da ronda</button>
-  <label class="btn-foto" for="importar-backup" style="margin-top:10px">📂 Importar backup da ronda</label>
-  <input id="importar-backup" type="file" accept=".json,application/json" hidden onchange="importarBackup(this)">
+  <label class="btn-foto" for="importar-backup" style="margin-top:10px">📂 Importar backup ou PDF da ronda</label>
+  <input id="importar-backup" type="file" accept=".json,.pdf,application/json,application/pdf" hidden onchange="importarBackup(this)">
   <button class="perigo" type="button" onclick="novaRonda()">Começar nova ronda (apaga a atual)</button>
   <p class="dica" style="text-align:center;margin-top:18px">Desenvolvido por Lucas Pinheiro</p>
 </main>
@@ -715,6 +715,13 @@ function gerarPDF(){
     y+=5;
   });
   rodape();
+  try{
+    const semFotos = { unidade:estado.unidade, data:estado.data, participantes:estado.participantes,
+      ocorrencias: estado.ocorrencias.map(o=>({...o, fotos:[], qtdFotos:o.fotos.length})) };
+    const codificado = btoa(unescape(encodeURIComponent(JSON.stringify(semFotos))));
+    doc.setProperties({ title:'Ronda do Bem-Estar', author:'Lucas Pinheiro',
+      keywords:'RONDA_BACKUP:' + codificado });
+  }catch(e){}
   return doc;
 }
 function nomeArquivo(){
@@ -756,8 +763,13 @@ async function importarBackup(input){
   const file = input.files[0]; input.value='';
   if(!file) return;
   try{
-    const dados = JSON.parse(await file.text());
-    const ronda = dados.ronda || dados;
+    let ronda;
+    if(/\.pdf$/i.test(file.name) || file.type === 'application/pdf'){
+      ronda = await rondaDoPDF(file);
+    }else{
+      const dados = JSON.parse(await file.text());
+      ronda = dados.ronda || dados;
+    }
     if(!ronda || !Array.isArray(ronda.ocorrencias)) throw new Error('formato');
     if(!confirm('Importar este backup? Ele substitui a ronda atual guardada neste aparelho (' +
       ronda.ocorrencias.length + ' ocorrência(s) no backup).')) return;
@@ -765,7 +777,37 @@ async function importarBackup(input){
                ocorrencias:ronda.ocorrencias };
     desenhar(); agendarSalvar();
     alert('Backup importado: ' + estado.ocorrencias.length + ' ocorrência(s) restaurada(s).');
-  }catch(e){ alert('Não consegui importar: esse arquivo não é um backup válido da Ronda do Bem-Estar.'); }
+  }catch(e){ alert('Não consegui importar: use o arquivo de backup (.json) ou um PDF gerado pelo aplicativo a partir de agora (PDFs antigos não trazem os dados da ronda embutidos).'); }
+}
+async function rondaDoPDF(file){
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let texto = '';
+  for(let i=0;i<bytes.length;i+=8192) texto += String.fromCharCode.apply(null, bytes.subarray(i,i+8192));
+  const m = texto.match(/RONDA_BACKUP:([A-Za-z0-9+/=]+)/);
+  if(!m) throw new Error('sem dados embutidos');
+  const ronda = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
+  // fotos embutidas no PDF (JPEG), na ordem das ocorrências
+  const fotos = [];
+  for(let i=0;i<bytes.length-1;i++){
+    if(bytes[i]===0xFF && bytes[i+1]===0xD8){
+      let j=i+2;
+      while(j<bytes.length-1 && !(bytes[j]===0xFF && bytes[j+1]===0xD9)) j++;
+      if(j<bytes.length-1){
+        const jpg = bytes.subarray(i,j+2);
+        let bin=''; for(let k=0;k<jpg.length;k+=8192) bin += String.fromCharCode.apply(null, jpg.subarray(k,k+8192));
+        fotos.push('data:image/jpeg;base64,' + btoa(bin));
+        i=j+1;
+      }
+    }
+  }
+  let idx=0;
+  ronda.ocorrencias.forEach(o=>{
+    o.fotos = [];
+    for(let q=0;q<(o.qtdFotos||0) && idx<fotos.length;q++,idx++)
+      o.fotos.push({ url:fotos[idx], w:1400, h:933, vertical:false });
+    delete o.qtdFotos;
+  });
+  return ronda;
 }
 function novaRonda(){
   if(!confirm('Começar uma nova ronda? Isso apaga a ronda atual guardada neste aparelho (ocorrências e fotos). Exporte o PDF antes, se ainda não exportou.')) return;
