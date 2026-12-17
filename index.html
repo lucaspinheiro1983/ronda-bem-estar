@@ -38,6 +38,13 @@
   .oc-acoes .excluir{color:var(--erro)}
   .dica{font-size:13px;color:#52616b;line-height:1.45}
   #salvo{font-size:12.5px;color:#52616b;text-align:right;margin:2px 2px 10px}
+  .oc-resumo{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 0}
+  .oc-resumo-texto{display:flex;flex-direction:column;gap:2px}
+  .oc-lapis{font-size:20px;flex:none;background:#eef3f8;border:1px solid #d7e1ea;border-radius:10px;padding:6px 9px}
+  .oc-resumo::-webkit-details-marker{display:none}
+  .oc-resumo strong{font-size:17px;color:#17365D}
+  .oc-resumo span{font-size:14px;color:#5b6b7a}
+  details.card:not([open]){padding-top:12px;padding-bottom:12px}
 </style>
 </head>
 <body>
@@ -538,6 +545,7 @@ function removerFoto(i,j){ estado.ocorrencias[i].fotos.splice(j,1); desenhar(); 
 function novaOcorrencia(){
   estado.ocorrencias.push({ local:'', categoria:'Pintura', categoriaOutro:'', descricao:'',
     gravidade:'Média', area:'Manutenção', areaOutra:'', prazo:'', observacoes:'', fotos:[] });
+  ocorrenciasAbertas.add(estado.ocorrencias.length-1);
   desenhar(); agendarSalvar();
   const el = document.getElementById('oc-' + (estado.ocorrencias.length-1));
   if(el) el.scrollIntoView({behavior:'smooth'});
@@ -554,6 +562,7 @@ function mover(i,dir){
 function campo(i,nome,valor){ estado.ocorrencias[i][nome]=valor; agendarSalvar();
   if(nome==='categoria'||nome==='area') desenhar(); }
 
+const ocorrenciasAbertas = new Set();
 function desenhar(){
   $('unidade').value = estado.unidade;
   $('data').value = estado.data;
@@ -563,8 +572,12 @@ function desenhar(){
       estado.ocorrencias.reduce((s,o)=>s+o.fotos.length,0) + ' foto(s)'
     : 'Nenhuma ocorrência ainda. Toque em "Adicionar ocorrência" para começar a ronda.';
   $('lista').innerHTML = estado.ocorrencias.map((o,i)=>`
-  <section class="card" id="oc-${i}">
-    <div class="oc-topo"><h3>Ocorrência ${String(i+1).padStart(2,'0')}</h3>
+  <details class="card" id="oc-${i}" ${ocorrenciasAbertas.has(i)?'open':''}
+    ontoggle="this.open?ocorrenciasAbertas.add(${i}):ocorrenciasAbertas.delete(${i})">
+    <summary class="oc-resumo"><span class="oc-resumo-texto"><strong>Ocorrência ${String(i+1).padStart(2,'0')}</strong>
+      <span>${esc(o.local)||'(sem local)'} · ${esc(o.categoria==='Outro'?(o.categoriaOutro||'Outro'):o.categoria)} · ${esc(o.gravidade)}${o.fotos.length?' · 📷 '+o.fotos.length:''}</span></span>
+      <span class="oc-lapis" title="Toque para editar" aria-label="Editar">✏️</span></summary>
+    <div class="oc-topo"><h3>Editar ocorrência ${String(i+1).padStart(2,'0')}</h3>
       <div class="oc-acoes">
         <button type="button" onclick="mover(${i},-1)" aria-label="Subir">↑</button>
         <button type="button" onclick="mover(${i},1)" aria-label="Descer">↓</button>
@@ -613,7 +626,7 @@ function desenhar(){
         <button type="button" onclick="removerFoto(${i},${j})" aria-label="Remover foto">×</button>
         ${f.vertical?'<span class="aviso-vertical">vertical</span>':''}
       </div>`).join('')}</div>
-  </section>`).join('');
+  </details>`).join('');
 }
 
 /* ---------- PDF ---------- */
@@ -775,7 +788,7 @@ async function importarBackup(input){
       ronda.ocorrencias.length + ' ocorrência(s) no backup).')) return;
     estado = { unidade:ronda.unidade||'', data:ronda.data||'', participantes:ronda.participantes||'',
                ocorrencias:ronda.ocorrencias };
-    desenhar(); agendarSalvar();
+    ocorrenciasAbertas.clear(); desenhar(); agendarSalvar();
     alert('Backup importado: ' + estado.ocorrencias.length + ' ocorrência(s) restaurada(s).');
   }catch(e){ alert('Não consegui importar: use o arquivo de backup (.json) ou um PDF gerado pelo aplicativo a partir de agora (PDFs antigos não trazem os dados da ronda embutidos).'); }
 }
